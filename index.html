@@ -4819,7 +4819,7 @@ body.power-off .minibtnwrap .minilab{font-size:16px}
 #quitov button{font-size:clamp(17px,5vw,22px);
  min-width:88px;min-height:46px;padding:8px 16px;border-radius:12px}
 /* pigeons stealing: the panty count (and the score as it drops)
-   flash while the stolen ten tick away one by one */
+   flash while the stolen five tick away one by one */
 #pantycount,#score{display:inline-block}
 #hud.stealing #pantycount,#hud.stealing #score{
  animation:stealflash .13s ease-in-out infinite alternate}
@@ -4867,6 +4867,19 @@ body.power-off .minibtnwrap{gap:5px}
    drop-shadow(1px 1.5px 0 rgba(24,4,2,.88))
    drop-shadow(0 0 6px rgba(255,160,60,.85))}}
 @media (prefers-reduced-motion:reduce){.minilab .ml{animation:none}}
+
+/* ===== NO STRANGE MARKS ON THE BUTTON BAR (John, 2026-12-13) =====
+   Two small screw-like marks sat clipped at the top edge of the
+   flat game's button bar, left and right. The flat bar is plain:
+   the cabinet's wear layers — the deck's dust/scratch overlay,
+   the thumb-wear halo and shadow round each well, and every
+   screw and peel — belong to the entry machine only and are
+   off once the coin is in. */
+body:not(.power-off) #controls::before{display:none}
+body:not(.power-off) .well::before,
+body:not(.power-off) .well::after{display:none}
+body:not(.power-off) .oldscrew,
+body:not(.power-off) .peel{display:none!important}
 
 </style>
 </head>
@@ -5360,7 +5373,7 @@ var EN={
 'やめる？':'QUIT?','はい':'YES','いいえ':'NO','盗めない！':"CAN'T STEAL!",'残り':'LEFT ',
 'バイクが当たった！':'BIKE HIT!','跳んだ！ +100':'JUMPED IT! +100','あと1つ！':'ONE LEFT!',
 '渋谷 レベル6':'SHIBUYA LV6',
-'浅草 レベル7':'ASAKUSA LV7','鳩が10枚盗む！':'PIGEONS STEAL 10!',
+'浅草 レベル7':'ASAKUSA LV7','鳩が5枚盗む！':'PIGEONS STEAL 5!',
 '六本木 レベル8':'ROPPONGI LV8',
 '危険':'DANGER',
 '全10都市クリア！！':'ALL 10 CITIES CLEAR!!','ああああ…金の…':'NOOO... THE GOLDEN ONE...',
@@ -5966,7 +5979,7 @@ var state='entry',paused=false; /* entry -> title -> play -> clear -> finale -> 
 var score=0,misses=0,MAXMISS=5,stage=1,catches=0,combo=0,best=0;
 var stageCatches=0,stageElapsed=0,timeWarned=false,lastTimerSec=-1,lastBeepSec=99,clearT=0,finaleT=0,smellT=0,kissDone=false,congratsDone=false;
 var basketX=W/2,targetX=W/2,items=[],popups=[],parts=[],confetti=[],fireT=0;
-var spawnT=0,shake=0,time=0,lastPerv=0,lastLucky=-30,flashT=0,wifeT=0,keys={},holdL=false,holdR=false;
+var spawnT=0,shake=0,time=0,lastPerv=0,lastLucky=-30,flashT=0,wifeT=0,keys={},holdL=false,holdR=false,holdResets=[];
 var slowmo=0,wifeLaughT=0,spawnsSinceGold=0,energyT=0,basketPile=[],gameStartT=0;
 var armorHits=0,armorT=0,armorKind=null,armorFlashT=0; /* capsule: 1 hit/5s. golden wings: 2 hits/20s */
 var lady=null,ladyCount=0,ladyNextT=16,iconSpawned=false,capsuleSpawned=0,goldSpawned=0,oldmanVisits=0,fullT=0;
@@ -5988,7 +6001,7 @@ var drunkBag=[],drunkTurn=false,salVoiceNext=0; /* their drunk lines, voice 2:
 /* level 6 Shibuya: the barking dog only, no surge of people */
 var hachiko=null,hachikoCount=0,hachikoNextT=9999,hachikoFirstDir=1; /* level 6: Hachiko, 3-4 visits */
 var jumpHintT=0,jumpHintTotal=0; /* on-screen both-buttons jump lesson */
-var pigeons=null,pigeonNextT=7; /* level 7 Asakusa: pigeons steal a pair */
+var pigeons=null,pigeonNextT=7,pigeonCount=0; /* level 7 Asakusa: pigeons, 4 visits max, 5 panties each (John, 2026-12-13) */
 var bike=null,bikeNextT=6,jumpT=0,jumpY=0,jumpLatch=false; /* level 8 Roppongi yankies */
 var ICON_NAMES=['東京タワー','たこ焼き','着物','雪だるま','金のしゃちほこ','ハチ公','雷門提灯','六本木ヒルズ','レトロゲーム','ビールジョッキ'];
 var lastVoice=-9,lastSniff=-9;
@@ -6538,7 +6551,7 @@ function resetLevel(){ /* per-level rations */
   otakuX=240;otakuDir=Math.random()<.5?-1:1;otakuBag=[];otakuHand=null;otakuWindup=-1;otakuArmT=9;otakuNextThrow=6.9;otakuShoutPending=false; /* first throw after the intro lines */
   hachiko=null;hachikoCount=0;hachikoFirstDir=Math.random()<.5?-1:1;
   hachikoNextT=stage===6?10+Math.random()*3:9999;jumpHintT=0;
-  pigeons=null;pigeonNextT=stage===7?6+Math.random()*3.5:9999;
+  pigeons=null;pigeonCount=0;pigeonNextT=stage===7?9+Math.random()*4:9999;
   bike=null;bikeNextT=stage===8?5.5+Math.random()*3:9999;
   jumpT=0;jumpY=0;jumpLatch=false;
 }
@@ -7182,18 +7195,20 @@ function drawHachiko(){
   }
 }
 /* ---- LEVEL 7 ASAKUSA: pigeons dive at the basket and STEAL
-   TEN panties, flying off with them in their feet (John,
-   2026-12-13). The leader tracks the basket on the way down,
-   so the steal really happens unless he sprints clear. Stolen:
-   the panties still to catch go back up by ten — the count
-   itself goes back, even for pairs already poured to the old
-   man, because the basket alone rarely holds ten. What is in
-   the basket comes out of it too, plainest first, and the
-   score loses those pairs' points (10 a pair for the rest).
-   Early on, with fewer than ten caught, they take what there
-   is. Nothing caught yet: nothing to steal. ---- */
+   FIVE panties, flying off with them in their feet, and they
+   come out FOUR times at most in the level, spread across it
+   (John, 2026-12-13: they came out too much). The leader
+   tracks the basket on the way down, so the steal really
+   happens unless he sprints clear. Stolen: the panties still
+   to catch go back up by five — the count itself goes back,
+   even for pairs already poured to the old man, because the
+   basket alone rarely holds five. What is in the basket
+   comes out of it too, plainest first, and the score loses
+   those pairs' points (10 a pair for the rest). Early on,
+   with fewer than five caught, they take what there is.
+   Nothing caught yet: nothing to steal. ---- */
 /* The steal lands one panty at a time (John, 2026-12-13): the
-   panty count flashes while the ten tick away — 10, 9, 8 … —
+   panty count flashes while the five tick away — 5, 4, 3 … —
    and the score drops with them, instead of jumping in one go. */
 var stealAnim=null;
 function startSteal(stolen,pts){
@@ -7226,6 +7241,7 @@ function finishSteal(){ /* leaving the level mid-steal: settle it */
   while(stealAnim)stealStep();
 }
 function spawnPigeons(){
+  pigeonCount++; /* four visits a level, no more */
   var dir=Math.random()<.5?-1:1;
   pigeons=[];
   for(var i=0;i<3;i++)pigeons.push({
@@ -7244,6 +7260,7 @@ function pigeonPos(pg){
 function updatePigeons(dt){
   if(stage!==7||state!=='play')return;
   if(!pigeons){
+    if(pigeonCount>=4)return; /* four visits done: no more pigeons */
     if(oldman)return; /* no new flock mid-pour */
     pigeonNextT-=dt;if(pigeonNextT<=0)spawnPigeons();return;}
   var done=true;
@@ -7260,11 +7277,11 @@ function updatePigeons(dt){
     if(pg.leader&&!pg.checked&&pg.t>=pg.dur*.5){
       pg.checked=true;
       if(Math.abs(basketX-pg.tx)<84){
-        var stolen=oldman?0:Math.min(10,stageCatches);
+        var stolen=oldman?0:Math.min(5,stageCatches);
         if(stolen>0){
           /* out of the basket first, plainest first: white, then
              bra, flower, idol. Never gold, never dirty. The rest
-             of the ten comes off the count itself. */
+             of the five comes off the count itself. */
           var pts=0,removed=0,pref=['white','bra','flower','idol'];
           for(var pi=0;pi<pref.length&&removed<stolen;pi++)
             for(var i=basketPile.length-1;i>=0&&removed<stolen;i--)
@@ -7288,7 +7305,7 @@ function updatePigeons(dt){
         score+=50;popup(basketX,430,'よけた！ +50','#7df9ff',true);setHUD();
       }
     }});
-  if(done){pigeons=null;pigeonNextT=8.5+Math.random()*4.5;}
+  if(done){pigeons=null;pigeonNextT=pigeonCount>=4?9999:17+Math.random()*6;} /* spread the four visits across the level */
 }
 function drawPigeons(){
   if(stage!==7||!pigeons)return;
@@ -8040,7 +8057,7 @@ function toCoin(){
   if(returning||document.body.classList.contains('power-off'))return;
   returning=true;
   setPaused(false,true);
-  holdL=false;holdR=false;keys={};
+  resetHolds();
   state='entry'; /* the run stops here; the last frame holds */
   var cab=$('cab'),cover=$('pushcover');
   var rm=window.matchMedia&&
@@ -8113,7 +8130,7 @@ function toCoin(){
 function quitToCabinet(){
   if(returning||document.body.classList.contains('power-off')||state==='entry')return;
   finishSteal();
-  holdL=false;holdR=false;keys={};
+  resetHolds();
   setPaused(false,true);
   play('pop',.8);toCoin();
 }
@@ -8171,7 +8188,7 @@ function setPaused(v,silent){
   if(v===paused){paintPause();return;}
   if(v&&!document.body.classList.contains('in-game'))return;
   if(v&&!silent)play('pop',.8); /* before the flag: play() is muted while paused */
-  paused=v;holdL=false;holdR=false;keys={};
+  paused=v;resetHolds();
   if(paused){
     if(musicGain&&actx)try{musicGain.gain.cancelScheduledValues(actx.currentTime);
       musicGain.gain.setTargetAtTime(0,actx.currentTime,.06);}catch(e){}
@@ -8198,7 +8215,10 @@ $('over').addEventListener('pointerdown',function(){if(state==='over'&&wifeT>1.7
 $('win').addEventListener('pointerdown',function(){if(state==='win'&&finaleT>8.2)toCoin();});
 /* ---- controls: one thumb ---- */
 /* movement is the two nipple buttons only: hold left or right */
+function resetHolds(){holdL=false;holdR=false;keys={};
+  holdResets.forEach(function(r){r();});}
 function hold(id,set){var b=$(id),down={};
+  holdResets.push(function(){down={};});
   /* no preventDefault here: cancelling pointerdown can suppress
      the click the haptic switch label needs to toggle and tick.
      touch-action:none + user-select:none already stop scroll,
@@ -8216,8 +8236,26 @@ function hold(id,set){var b=$(id),down={};
   ['pointerup','pointercancel'].forEach(function(n){
     addEventListener(n,function(e){
       if(down[e.pointerId]){delete down[e.pointerId];sync();}});});
+  /* capture lost without an up (the OS took the gesture, the
+     button was hidden mid-hold): the hold ends there too */
+  b.addEventListener('lostpointercapture',function(e){
+    if(down[e.pointerId]){delete down[e.pointerId];sync();}});
   b.addEventListener('contextmenu',function(e){e.preventDefault();});}
 hold('leftbtn',function(v){holdL=v});hold('rightbtn',function(v){holdR=v});
+/* A finger-lift the page never hears about — swipe into the
+   browser chrome, a notification, the app backgrounded — used
+   to leave the button held forever: he ran to one side and
+   stayed stuck there until a refresh (John, 2026-12-13, web
+   version). Every way a touch can end without a pointerup
+   now clears both holds and the keys. */
+addEventListener('blur',resetHolds);
+addEventListener('pagehide',resetHolds);
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)resetHolds();});
+['touchend','touchcancel'].forEach(function(n){
+  addEventListener(n,function(e){
+    if(!e.touches||e.touches.length===0)resetHolds();},
+    {passive:true});});
 $('rightbtn').addEventListener('pointerdown',function(){
   var now=performance.now();
   if(now-lastRightTap<450){if(state==='play')buzzDouble();tryPour();lastRightTap=0;}
