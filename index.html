@@ -4881,6 +4881,14 @@ body:not(.power-off) .well::after{display:none}
 body:not(.power-off) .oldscrew,
 body:not(.power-off) .peel{display:none!important}
 
+/* ===== PRESS ANYWHERE TO START (John, 2026-12-13) =====
+   People don't see the flashing coin box, so the whole phone
+   is the start button while the machine waits for a coin:
+   a press anywhere on the cabinet puts the coin in. The coin
+   box, its flashing lamp and INSERT COIN all stay as they
+   are — they are the picture, no longer the only target. */
+body.power-off{cursor:pointer}
+
 </style>
 </head>
 <body class="power-off">
@@ -8041,7 +8049,22 @@ function insertCoin(){
     },zoomMs);
   },560);
 }
-$('coindoor').addEventListener('pointerdown',insertCoin);
+/* press anywhere to start (John, 2026-12-13): people don't
+   see the flashing coin box, so the whole phone is the coin
+   slot while the machine waits. insertCoin itself guards the
+   moment — it only runs in the entry state, never while a
+   coin is already dropping or the cabinet is still pulling
+   back after a game — so a press anywhere else in the game
+   (moving, pausing, quitting, the game-over tap that returns
+   to the cabinet) can never put a coin in by accident. The
+   coin box keeps flashing as the picture of what happened. */
+document.addEventListener('pointerdown',insertCoin);
+/* same on a keyboard: Space or Enter puts the coin in */
+addEventListener('keydown',function(e){
+  if(state!=='entry'||e.repeat)return;
+  if(e.key===' '||e.key==='Spacebar'||e.code==='Space'||e.key==='Enter'){
+    e.preventDefault();insertCoin();}
+});
 $('title').addEventListener('pointerdown',advanceTitle);
 /* no click listener on TAP: the pointerdown above already advanced,
    and a press held past the debounce would fire click as a second
