@@ -5056,9 +5056,10 @@ body.lamp-holding .door-lamp{animation:none;opacity:1;
       <div class="tap blink go-tap">もう50円？タップ！</div>
     </div>
 
-    <!-- between levels: just CLEAR, nothing else (John, 2026-12-16) -->
+    <!-- between levels: small CLEAR + next stage name (John, 2026-12-17) -->
     <div class="overlay hidden" id="clear">
-      <div class="big" style="font-size:clamp(46px,14vw,76px)">クリア！</div>
+      <div class="big" style="font-size:clamp(30px,9vw,44px)">クリア！</div>
+      <div id="clearnext" style="font-size:clamp(20px,6vw,28px);margin-top:10px;color:#7df9ff;text-shadow:2px 2px 0 #160a33"></div>
     </div>
 
     <div class="overlay hidden" id="win">
@@ -7646,8 +7647,10 @@ function stageClear(){
   state='clear';clearT=0;combo=0;lady=null;bolt=null;kandaPhase='clear';
   if(salarymen)salarymen.forEach(function(m){m.mode='drink';m.t=9;}); /* panties keep falling behind the clear screen */
   pigeons=null;bike=null;hachiko=null;
-  /* just CLEAR on screen (John, 2026-12-16): no city, next-city,
-     prize or score lines between levels */
+  /* small CLEAR + next stage name (John, 2026-12-17):
+     次は 秋葉原 / NEXT: AKIHABARA, nothing else between levels */
+  var nx=STAGES[Math.min(9,stage)]; /* stage is current, so this is next */
+  $('clearnext').textContent=tr('次は '+nx.jp);
   play('stage');setTimeout(function(){voice('v-clear');},300);
   burst(W/2,240,'#ffe93d',30,false);burst(W/2,320,'#ff8fc0',24,true);
   setTimeout(function(){if(state==='clear')$('clear').classList.remove('hidden');},650);
